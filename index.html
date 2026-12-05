@@ -91,6 +91,7 @@ textarea:focus,input:focus,select:focus,button:focus-visible{outline:2px solid v
 #statusChips{flex:1;min-width:0}
 .empty,.note,.kpi .k{word-break:keep-all}
 .iconbtn{flex:none;font:inherit;font-size:12.5px;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:8px;padding:6px 10px;cursor:pointer;min-height:44px;min-width:44px}
+.iconbtn:disabled{opacity:.35;cursor:default}
 .iconbtn.check{width:44px;padding:6px 0;font-size:15px}
 .iconbtn.check[aria-pressed="true"]{background:var(--ok-bg);color:var(--ok-fg);border-color:var(--ok-fg)}
 /* plates */
@@ -135,6 +136,18 @@ details.fold>.inner{display:flex;flex-direction:column;gap:8px;padding-top:8px}
 .strip .thumb{width:40px;height:40px}
 .review p{margin:4px 0;font-size:13px;white-space:pre-wrap}
 .review b{font-size:12px;color:var(--muted)}
+/* week strip */
+.wgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.wday{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;min-width:0}
+.wday .wd{font-size:11px;color:var(--muted)}.wday .wn{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+.wday img,.wday .wph{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:5px;background:var(--barbg);display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--muted)}
+.wday .wph.empty{background:transparent}
+.wday .ws{font-size:11px;font-weight:600;min-height:15px;color:var(--brass)}
+.wday.today{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.wday:not(.has){opacity:.75}
+.rec{scroll-margin-top:130px;transition:box-shadow .3s}.rec.flash{box-shadow:0 0 0 3px var(--accent)}
+.sortsel{width:auto;font-size:14px;padding:6px 10px;min-height:40px;background:var(--surface)}
+.ccard .lw{color:var(--muted)}
 /* closet */
 .cgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media (min-width:640px){.cgrid{grid-template-columns:repeat(3,1fr)}}
@@ -222,7 +235,7 @@ label.f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mu
       <div class="chips" id="colorChips"></div>
       <div class="row spread"><div class="chips" id="statusChips"></div><button class="btn small" type="button" id="cmpMode" data-act="cmpMode" aria-pressed="false">비교</button></div>
     </div>
-    <p class="note" id="closetCount"></p>
+    <div class="row spread"><p class="note" id="closetCount"></p><select id="sortSel" class="sortsel" aria-label="정렬"><option value="id">번호순</option><option value="most">많이 입은 순</option><option value="stale">오래 안 입은 순</option></select></div>
     <div class="cgrid" id="closet"></div>
   </section>
   <section id="sec-stats" hidden></section>
@@ -435,6 +448,7 @@ function renderLook(){
    <div class="panel">
      <div class="row spread"><h2>${esc(p.name)}</h2><button class="btn small" type="button" data-act="fav" aria-pressed="${isFav(p)}">${isFav(p)?"★ 저장됨":"☆ 저장"}</button></div>
      ${p.reason?`<p class="note">${esc(p.reason)}</p>`:""}
+     ${p.weather?`<p class="note">추천 기준 날씨: ${esc(wTxt(p.weather))}</p>`:""}
      ${bad.length?`<div class="msg warn">지금 입을 수 없는 옷: ${bad.map(x=>esc(x.id)).join(", ")}</div>`:""}
      ${layerWarn(sel).map(t=>`<div class="msg warn">${esc(t)}</div>`).join("")}
      <div class="seg" role="group" aria-label="보기 방식">${[["figure","예상 착샷"],["flat","실물 사진"]].map(([v,l])=>`<button type="button" data-act="view" data-v="${v}" aria-pressed="${viewMode===v}">${l}</button>`).join("")}</div>
@@ -456,12 +470,19 @@ function parsePlans(text){
     const arr=Array.isArray(j)?j:(j.outfits||[]);
     return {plans:arr.map((o,i)=>({name:String(o.name||`${i+1}안`),reason:String(o.reason||""),plan_id:String(o.plan_id||""),
       items:(o.items||[]).map(x=>typeof x==="string"?{id:x.toUpperCase(),role:""}:{id:String(x.id||"").toUpperCase(),role:ROLE[x.role]?x.role:""}).filter(x=>x.id),
-      styling:o.styling&&typeof o.styling==="object"?{outer:o.styling.outer,hem:o.styling.hem,scarf:o.styling.scarf}:{},found:[]})).filter(p=>p.items.length)};
+      styling:o.styling&&typeof o.styling==="object"?{outer:o.styling.outer,hem:o.styling.hem,scarf:o.styling.scarf}:{},
+      weather:o.weather&&typeof o.weather==="object"?parseW([o.weather.condition,o.weather.min,o.weather.max,o.weather.wind].join(",")):null,found:[]})).filter(p=>p.items.length)};
   }
+  const wm=text.match(/[&?]w=([^&\s#]+)/);let lw=null;if(wm){try{lw=parseW(decodeURIComponent(wm[1]))}catch(e){}}
   const m=text.match(/#fit-([A-Z0-9-]+)/i);if(m)text=m[1].replace(/-/g," ");
   const lines=text.split(/\n+/).map(l=>(l.toUpperCase().match(/\b[OTBSA]\d{2}\b/g)||[])).filter(a=>a.length);
-  return {plans:lines.map((ids,i)=>({name:lines.length>1?`${i+1}안`:"코디",reason:"",items:ids.map(id=>({id,role:""})),styling:{},found:[]}))};
+  return {plans:lines.map((ids,i)=>({name:lines.length>1?`${i+1}안`:"코디",reason:"",items:ids.map(id=>({id,role:""})),styling:{},weather:lw,found:[]}))};
 }
+// 날씨 "맑음,-2,6[,강풍]" → {condition,min,max,wind}
+function parseW(s){const [c,mi,ma,wi]=String(s||"").split(",").map(x=>(x||"").trim());const n=v=>v===""||v==null||isNaN(Number(v))?null:Number(v);
+  const w={condition:["맑음","흐림","구름많음","비","눈","비/눈"].includes(c)?c:"",min:n(mi),max:n(ma),wind:["약함","보통","강풍"].includes(wi)?wi:""};
+  return w.condition||w.min!=null||w.max!=null?w:null}
+const wTxt=w=>w?`${w.condition||""} ${w.min??"?"}~${w.max??"?"}℃${w.wind?" · "+w.wind:""}`.trim():"";
 function openImport(){
   openSheet("추천 불러오기",`<p class="note">채팅에서 받은 추천(JSON, 코디 링크, 또는 "O04 T48 B29 S01" 같은 ID 줄)을 붙여넣으세요. 줄마다 한 코디가 돼요.</p>
     <textarea id="planInput" rows="6" placeholder="여기에 붙여넣기" autocomplete="off" spellcheck="false"></textarea>
@@ -500,11 +521,22 @@ function reviewHtml(rv){if(!rv)return "";
     ${rv.scores?`<div class="row">${Object.entries(rv.scores).filter(([k,v])=>v!=null).map(([k,v])=>`<span class="pill">${esc(k)} ${esc(v)}</span>`).join("")}</div>`:""}
     ${[["strengths","잘된 점"],["weaknesses","아쉬운 점"],["suggestions","제안"],["uncertainty","불확실성"]].filter(([k])=>rv[k]).map(([k,l])=>`<div><b>${l}</b><p>${esc(rv[k])}</p></div>`).join("")}
     ${rv.by?`<p class="note">평가: ${esc(rv.by)}</p>`:""}</div></details>`}
+let jWeek=0;
+function addDays(s,n){const d=new Date(s+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)}
+function weekStrip(){const today=todayKST(),end=addDays(today,-7*jWeek),days=Array.from({length:7},(_,i)=>addDays(end,i-6));
+  const by=new Map(LOG.map(r=>[r.date,r]));
+  const pick=r=>{const s=withRoles(r.items||[]);return (s.find(x=>x.role==="outer")||s.find(x=>x.role==="base")||s[0])?.id};
+  return `<div class="panel week"><div class="row spread"><h3>${jWeek?`${days[0].slice(5).replace("-","/")} ~ ${days[6].slice(5).replace("-","/")}`:"최근 7일"}</h3>
+    <div class="row" style="gap:4px"><button class="iconbtn" type="button" data-act="wk" data-v="1" aria-label="이전 주">‹</button><button class="iconbtn" type="button" data-act="wk" data-v="-1" aria-label="다음 주" ${jWeek?"":"disabled"}>›</button></div></div>
+    <div class="wgrid">${days.map(d=>{const r=by.get(d),id=r&&pick(r),p=id?photos(id):[];
+      return `<button type="button" class="wday${d===today?" today":""}${r?" has":""}" data-act="wday" data-date="${d}" aria-label="${d} ${r?"기록 보기":"기록 없음"}"><span class="wd">${dowOf(d)}</span><span class="wn">${+d.slice(8)}</span>
+        ${r?(p.length?`<img src="${esc(p[0])}" alt="" loading="lazy">`:`<span class="wph">${esc(id||"")}</span>`):`<span class="wph empty">–</span>`}<span class="ws">${r&&r.rating?esc(r.rating):""}</span></button>`}).join("")}</div></div>`}
 function renderJournal(){
   const s=$("sec-journal");
   s.innerHTML=`<div class="row spread"><h2>착장 일지 · ${LOG.length}일</h2><button class="btn small primary" type="button" data-act="newRec">＋ 오늘 기록</button></div>
+  ${weekStrip()}
   ${LOG.length?LOG.map((r,k)=>{const w=r.weather||{};
-    return `<div class="panel rec">
+    return `<div class="panel rec" id="rec-${esc(r.date)}">
       <div class="rechead"><div><div class="d">${esc(r.date)} (${dowOf(r.date)}) · ${esc(r.occasion||"상황 미입력")}${r.pending?` · <span class="pill warn">반영 대기</span>`:r.synced?` · <span class="pill ok">시트 반영됨</span>`:""}</div>
         <b>${esc(w.condition||"날씨 미입력")} ${w.min!=null&&w.min!==""?esc(w.min):"?"}~${w.max!=null&&w.max!==""?esc(w.max):"?"}℃${w.wind?" · "+esc(w.wind):""}</b></div>
         <div style="text-align:right"><div class="score">${r.rating!=null&&r.rating!==""?esc(r.rating):"–"}<small>/10</small></div><button class="btn ghost" type="button" data-act="openRec" data-date="${esc(r.date)}">${r.rating!=null&&r.rating!==""?"고치기":"평가하기"}</button></div></div>
@@ -523,7 +555,8 @@ function openRecord(date,fromPlan){
   if(old)recDraft=JSON.parse(JSON.stringify(old));
   else{recDraft={date:todayKST(),occasion:"출근",rating:null,weather:{min:null,max:null,condition:"",wind:""},items:[],note:"",photos:[],styling:{}};
     const ex=LOG.find(r=>r.date===recDraft.date);if(ex)recDraft=JSON.parse(JSON.stringify(ex));
-    if(fromPlan){recDraft.items=JSON.parse(JSON.stringify(fromPlan.items));recDraft.styling={...(fromPlan.styling||{})};recDraft.plan_id=fromPlan.plan_id||"";recDraft.planName=fromPlan.name;recDraft._swapped=!!ex}}
+    if(fromPlan){recDraft.items=JSON.parse(JSON.stringify(fromPlan.items));recDraft.styling={...(fromPlan.styling||{})};recDraft.plan_id=fromPlan.plan_id||"";recDraft.planName=fromPlan.name;recDraft._swapped=!!ex;
+      if(!ex&&fromPlan.weather){recDraft.weather={...recDraft.weather,...fromPlan.weather};recDraft._wFromPlan=true}}}
   delete recDraft.feedback;recDraft.photos=recDraft.photos||[];recDraft.weather=recDraft.weather||{};
   renderRecord();
 }
@@ -535,6 +568,7 @@ function renderRecord(){
     <div class="grid2"><label class="f">날씨<select id="rCond">${["","맑음","흐림","구름많음","비","눈","비/눈"].map(v=>`<option ${v===(w.condition||"")?"selected":""} value="${v}">${v||"선택"}</option>`).join("")}</select></label>
       <label class="f">바람<select id="rWind">${["","약함","보통","강풍"].map(v=>`<option ${v===(w.wind||"")?"selected":""} value="${v}">${v||"선택"}</option>`).join("")}</select></label></div>
     <div class="grid2"><label class="f">최저(℃)<input type="number" inputmode="decimal" step="0.5" id="rMin" value="${w.min??""}"></label><label class="f">최고(℃)<input type="number" inputmode="decimal" step="0.5" id="rMax" value="${w.max??""}"></label></div>
+    ${r._wFromPlan?`<p class="note">날씨는 추천 링크에서 채웠어요. 실제와 다르면 고쳐 주세요.</p>`:""}
     ${r._swapped?`<div class="msg warn">오늘 기록이 이미 있어서 날씨·메모는 그대로 두고 옷만 이 코디로 바꿨어요.</div>`:""}
     <div class="panel" style="padding:10px">
       ${sel.length?`<div style="display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center"><div>${plateHtml(sel,"rec",r.styling,{cls:"mini plate1",act:`data-act="recFigBig"`})}</div><div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start"><h3>입은 옷 · ${sel.length}벌</h3><p class="note">그림을 누르면 크게 볼 수 있어요.</p><button class="btn small" type="button" data-act="recAdd">＋ 옷 추가</button></div></div><div>${sel.map((x,n)=>`<div class="piece">${irow(x.id,`<span>${esc(ROLE[x.role]||"")}</span>`)}<button class="iconbtn" type="button" data-act="recRm" data-n="${n}" aria-label="빼기">×</button></div>`).join("")}</div></div>`:`<div class="row spread"><h3>입은 옷 · 0벌</h3><button class="btn small" type="button" data-act="recAdd">＋ 옷 추가</button></div><p class="note">옷을 추가하세요.</p>`}
@@ -577,7 +611,9 @@ async function deleteRecord(){
 }
 
 // ================= 옷장 =================
-const cst={cat:lsGet("cat",""),color:"",status:"보유",q:"",cmp:false,sel:new Set()};
+const cst={cat:lsGet("cat",""),color:"",status:"보유",q:"",cmp:false,sel:new Set(),sort:lsGet("sort","id")};
+function lastWornMap(){const m=new Map();for(const r of LOG)for(const i of r.items||[]){const p=m.get(i.id);if(!p||r.date>p)m.set(i.id,r.date)}return m}
+function daysAgo(s){return Math.round((Date.parse(todayKST()+"T00:00:00Z")-Date.parse(s+"T00:00:00Z"))/864e5)}
 function renderCloset(){
   const wc=wearCounts();
   const base=ITEMS.filter(it=>cst.status==="all"||it.status===cst.status);
@@ -589,13 +625,17 @@ function renderCloset(){
   $("cmpMode").setAttribute("aria-pressed",String(cst.cmp));$("cmpMode").textContent=cst.cmp?"비교 끝내기":"비교";
   const q=cst.q.toLowerCase();
   const list=base.filter(it=>(!cst.cat||it.cat===cst.cat)&&(!cst.color||it.colors?.[0]===cst.color)&&(!q||it.id.toLowerCase().includes(q)||it.name.toLowerCase().includes(q)||(it.detail||"").toLowerCase().includes(q)));
+  const lwm=lastWornMap();$("sortSel").value=cst.sort;
+  if(cst.sort==="most")list.sort((a,b)=>(wc.get(b.id)||0)-(wc.get(a.id)||0));
+  else if(cst.sort==="stale")list.sort((a,b)=>(lwm.get(a.id)||"").localeCompare(lwm.get(b.id)||""));
   $("closetCount").textContent=cst.cmp?`비교할 옷을 2~4개 고르세요 · ${list.length}벌`:`${list.length}벌`;
   $("closet").innerHTML=list.length?list.map(it=>{const p=photos(it.id);
     return `<button type="button" class="ccard${cst.sel.has(it.id)?" sel":""}" data-act="${cst.cmp?"cmpPick":"item"}" data-id="${esc(it.id)}">${cst.cmp?`<span class="selmark">${cst.sel.has(it.id)?"✓":""}</span>`:""}${p.length?`<img src="${esc(p[0])}" alt="" loading="lazy">`:`<span class="noimg">사진 없음</span>`}
-      <span class="cb"><span class="l1"><span class="tag">${esc(it.id)}</span><span>${wc.get(it.id)||0}회</span>${it.status!=="보유"?`<span class="pill warn">${esc(it.status)}</span>`:""}${it.pending?`<span class="pill warn">반영 대기</span>`:""}</span><span class="nm">${esc(it.name)}</span></span></button>`}).join(""):`<div class="empty">맞는 옷이 없어요.</div>`;
+      <span class="cb"><span class="l1"><span class="tag">${esc(it.id)}</span><span>${wc.get(it.id)||0}회</span>${lwm.get(it.id)?`<span class="lw">· ${esc(lwm.get(it.id).slice(5).replace("-","/"))}</span>`:""}${it.status!=="보유"?`<span class="pill warn">${esc(it.status)}</span>`:""}${it.pending?`<span class="pill warn">반영 대기</span>`:""}</span><span class="nm">${esc(it.name)}</span></span></button>`}).join(""):`<div class="empty">맞는 옷이 없어요.</div>`;
   $("cmpBar").hidden=!cst.cmp||cst.sel.size<1;$("cmpText").textContent=`${cst.sel.size}개 선택`;
 }
 $("q").addEventListener("input",e=>{cst.q=e.target.value.trim();renderCloset()});
+$("sortSel").addEventListener("change",e=>{cst.sort=e.target.value;lsSet("sort",cst.sort);renderCloset()});
 function openItem(id){
   const it=byId.get(id);if(!it)return;const p=photos(id),wc=wearCounts().get(id)||0,lw=lastWorn(id);
   const row=(k,v)=>v!=null&&v!==""&&!(Array.isArray(v)&&!v.length)?`<dt>${k}</dt><dd>${v}</dd>`:"";
@@ -670,6 +710,7 @@ function renderStats(){
   const unworn=owned.filter(i=>!wc.get(i.id));
   const nm=id=>`<span class="tag">${esc(id)}</span> ${esc(byId.get(id)?.name||"")}`;
   const WEAR=["아우터","상의","하의","신발"],srt=[...wc.entries()].sort((a,b)=>b[1]-a[1]);const top=srt.filter(([id])=>WEAR.includes(byId.get(id)?.cat)).slice(0,8),topAcc=srt.filter(([id])=>byId.get(id)&&!WEAR.includes(byId.get(id).cat)).slice(0,6);
+  const lwm=lastWornMap(),staleRows=owned.filter(i=>WEAR.includes(i.cat)&&lwm.has(i.id)).map(i=>[i.id,lwm.get(i.id)]).sort((a,b)=>a[1].localeCompare(b[1])).slice(0,8);
   const outer=new Map();for(const r of LOG)for(const i of r.items||[])if(byId.get(i.id)?.cat==="아우터")outer.set(i.id,(outer.get(i.id)||0)+1);
   const outerRows=[...outer.entries()].sort((a,b)=>b[1]-a[1]);
   const catRows=CATS.map(c=>{const o=owned.filter(i=>i.cat===c);return [c,o.length,o.filter(i=>!wc.get(i.id)).length]}).filter(r=>r[1]);
@@ -683,6 +724,7 @@ function renderStats(){
     <p class="note">입을 수 있는 옷 ${owned.length} · 배송 전 ${ITEMS.filter(i=>i.status==="주문(배송 전)").length} · 처분 ${ITEMS.filter(i=>i.status==="처분").length}${days<10?` · 기록이 ${days}일뿐이라 경향은 아직 일러요.`:""}</p>
     ${panel("많이 입은 옷",top.length?bars(top.map(([id,v])=>[nm(id),v]),top[0][1]):`<div class="empty">기록이 없어요.</div>`)}
     ${topAcc.length?panel("많이 쓴 소품",bars(topAcc.map(([id,v])=>[nm(id),v]),topAcc[0][1])):""}
+    ${panel("오래 안 입은 옷",staleRows.length?`<p class="note">입어 본 옷(아우터·상의·하의·신발) 중 마지막 착용이 오래된 순이에요. 30일이 넘으면 강조돼요.</p>`+staleRows.map(([id,d])=>`<div class="brow" style="grid-template-columns:minmax(0,1fr) auto"><span class="bn">${nm(id)}</span><span class="bv"${daysAgo(d)>=30?' style="color:var(--warn-fg)"':""}>${daysAgo(d)}일 전</span></div>`).join(""):`<div class="empty">기록이 없어요.</div>`)}
     ${panel("아우터별 착용 일수",outerRows.length?bars(outerRows.map(([id,v])=>[nm(id),v]),outerRows[0][1]):`<div class="empty">기록이 없어요.</div>`)}
     ${panel("만족도 기록",LOG.filter(r=>Number(r.rating)>0).length?bars(LOG.filter(r=>Number(r.rating)>0).slice(0,10).map(r=>[esc(r.date.slice(5))+` <span class="note">${esc(r.weather?.min??"?")}~${esc(r.weather?.max??"?")}℃</span>`,Number(r.rating),r.rating+"점"]),10):`<div class="empty">아직 점수가 없어요.</div>`)}
     ${panel("보유 옷 주색 분포",bars(colorRows.map(([k,v])=>[`<span class="sw" style="background:${color(k)}"></span>${esc(clabel(k))}${wornColor[k]?` <span class="note">· 입은 ${wornColor[k]}</span>`:""}`,v]),colorRows[0]?.[1]||1))}
@@ -782,6 +824,9 @@ document.addEventListener("click",async e=>{
     case "picked":$("picker").hidden=true;if(pickCb)pickCb(d.id);break;
     // journal
     case "newRec":openRecord(null);break;
+    case "wk":if(d.v==="-1"&&!jWeek)break;jWeek=Math.max(0,jWeek+Number(d.v));renderJournal();break;
+    case "wday":{const el=document.getElementById("rec-"+d.date);if(el){el.scrollIntoView({behavior:"smooth",block:"start"});el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),1200)}
+      else if(d.date<=todayKST()){openRecord(null);recDraft.date=d.date;const ex=LOG.find(x=>x.date===d.date);if(!ex)renderRecord()}break}
     case "recFig":{const r=LOG.find(x=>x.date===d.date);if(r)showLb(r.date,figure(withRoles(r.items),"lb",r.styling||{}));break}
     case "recFigBig":readRecForm();showLb("예상 착샷",figure(withRoles(recDraft.items),"lb",recDraft.styling||{}));break;
     case "recPhotos":{const r=LOG.find(x=>x.date===d.date);if(r)showLb(r.date+" 착용 사진",r.photos.map(p=>`<img src="${esc(safeUrl(p.url))}" alt="">`).join(""));break}
