@@ -6,7 +6,7 @@
 /* Phone-first port of HERITAGE STUDIO v3. Sticky header with 5 tabs; each tab is one column of cards.
    Secondary work (editing, rating, comparing) opens in a bottom sheet so the main screens stay calm. */
 :root{
-  --bg:#f3f1ec; --surface:#ffffff; --fg:#1f2328; --muted:#6b6f75; --line:#dcd8cf;
+  --bg:#f3f1ec; --surface:#ffffff; --fg:#1f2328; --muted:#5f636a; --line:#dcd8cf;
   --accent:#2f4a6d; --accent-fg:#ffffff; --brass:#9a7428; --soft:#f1ede4;
   --ok-bg:#e3efe3; --ok-fg:#25562b; --warn-bg:#fbefc9; --warn-fg:#6e4f00; --err-bg:#f8e1df; --err-fg:#8a2a22;
   --tag-bg:#f7f1e3; --tag-fg:#3a2f1a; --barbg:#e7e3da;
@@ -37,7 +37,7 @@ h1 small{font-weight:500;color:var(--brass);font-size:11px;margin-left:6px;lette
 .src{font-size:12px;color:var(--muted);text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .src b{color:var(--warn-fg);font-weight:600}
 .tabs{display:grid;grid-template-columns:repeat(5,1fr);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:3px}
-.tabs button{font:inherit;font-weight:600;font-size:13.5px;border:0;background:transparent;color:var(--muted);padding:8px 0;border-radius:7px;cursor:pointer;position:relative}
+.tabs button{font:inherit;font-weight:600;font-size:13.5px;border:0;background:transparent;color:var(--muted);padding:8px 0;min-height:44px;border-radius:7px;cursor:pointer;position:relative}
 .tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-fg)}
 .tabs .dot{position:absolute;top:5px;right:8px;width:7px;height:7px;border-radius:50%;background:var(--brass)}
 main{padding-top:14px;display:flex;flex-direction:column;gap:14px}
@@ -54,7 +54,7 @@ input[type=file]{padding:7px;font-size:14px}
 textarea:focus,input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .btn{font:inherit;font-weight:600;font-size:14px;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:8px;padding:8px 13px;cursor:pointer;white-space:nowrap}
 .btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
-.btn.ghost{background:transparent;border-color:transparent;color:var(--accent);padding:6px 8px}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--accent);padding:6px 8px;min-height:44px}
 .btn.small{font-size:12.5px;padding:5px 10px;border-radius:999px}
 .btn.block{width:100%}
 .btn:disabled{opacity:.5;cursor:default}
@@ -83,8 +83,14 @@ textarea:focus,input:focus,select:focus,button:focus-visible{outline:2px solid v
 .piece{display:flex;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
 .piece:first-child{border-top:0}
 .piece.found .irow{opacity:.45}
-.iconbtn{flex:none;font:inherit;font-size:12.5px;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:8px;padding:6px 9px;cursor:pointer}
-.iconbtn.check{width:38px;padding:6px 0;font-size:15px}
+.piece>.irow{flex:1}
+.floatbar>span{white-space:nowrap}
+.filebtn{position:relative;align-self:flex-start;overflow:hidden}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+#statusChips{flex:1;min-width:0}
+.empty,.note,.kpi .k{word-break:keep-all}
+.iconbtn{flex:none;font:inherit;font-size:12.5px;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:8px;padding:6px 10px;cursor:pointer;min-height:44px;min-width:44px}
+.iconbtn.check{width:44px;padding:6px 0;font-size:15px}
 .iconbtn.check[aria-pressed="true"]{background:var(--ok-bg);color:var(--ok-fg);border-color:var(--ok-fg)}
 /* plates */
 .plates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
@@ -93,7 +99,7 @@ textarea:focus,input:focus,select:focus,button:focus-visible{outline:2px solid v
 .plate.selected{border-color:var(--accent);box-shadow:inset 0 -3px var(--accent)}
 .plate svg{height:clamp(150px,42vw,250px);width:100%;display:block;padding:16px 0 0}
 .plate.big{cursor:zoom-in}
-.plate.big svg{height:min(50vh,400px);padding:22px 0 4px}
+.plate.big svg{height:min(40vh,300px);padding:18px 0 4px}
 .plate.mini svg{height:120px;padding:6px 0 0}
 .plate-tag{position:absolute;top:6px;left:7px;font:600 9px/1.2 ui-monospace,Menlo,monospace;letter-spacing:1px}
 .plate.big .plate-tag{font-size:11px;top:10px;left:12px}
@@ -158,6 +164,7 @@ details.fold>.inner{display:flex;flex-direction:column;gap:8px;padding-top:8px}
 .kpi .k{font-size:12px;color:var(--muted)}
 .brow{display:grid;grid-template-columns:minmax(0,1fr) 90px 34px;gap:8px;align-items:center;font-size:13px}
 .brow .bn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rain{display:flex;flex-direction:column;gap:4px}
 .brow .bar{height:8px;background:var(--barbg);border-radius:4px;overflow:hidden}
 .brow .bar i{display:block;height:100%;background:var(--accent)}
 .brow .bv{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
@@ -194,7 +201,7 @@ label.f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mu
 </style>
 
 <header><div class="hrow">
-  <div class="top"><h1>헤리티지 옷장<small>MOBILE</small></h1><div class="src" id="srcText"></div></div>
+  <div class="top"><h1>헤리티지 옷장</h1><div class="src" id="srcText"></div></div>
   <div class="tabs" role="tablist">
     <button role="tab" data-tab="look" type="button">룩북</button>
     <button role="tab" data-tab="journal" type="button">일지</button>
@@ -415,7 +422,7 @@ const STY=[["outer","아우터",[["open","열기"],["closed","잠그기"]]],["he
 function renderLook(){
   const s=$("sec-look");
   const head=`<div class="row spread"><h2>룩북</h2><div class="row"><button class="btn small" type="button" data-act="saved">저장한 코디</button><button class="btn small primary" type="button" data-act="import">＋ 추천 불러오기</button></div></div>`;
-  if(!PLANS.length){s.innerHTML=head+`<div class="panel"><div class="empty">아직 코디가 없어요.<br>채팅에서 추천을 받아 <b>＋ 추천 불러오기</b>에 붙여넣거나,<br>직접 만들어 보세요.</div><button class="btn block" type="button" data-act="newLook">빈 코디 직접 만들기</button></div>`;return}
+  if(!PLANS.length){s.innerHTML=head+`<div class="panel"><div class="empty">아직 코디가 없어요.<br>채팅에서 받은 추천을 <b>＋ 추천 불러오기</b>에 붙여넣거나 아래에서 직접 만들어 보세요.</div><button class="btn block" type="button" data-act="newLook">빈 코디 직접 만들기</button></div>`;return}
   if(activePlan>=PLANS.length)activePlan=0;
   const p=PLANS[activePlan],sel=withRoles(p.items);p.items=sel;
   const bad=sel.filter(x=>!wearable(byId.get(x.id)));
@@ -530,12 +537,12 @@ function renderRecord(){
     ${r._swapped?`<div class="msg warn">오늘 기록이 이미 있어서 날씨·메모는 그대로 두고 옷만 이 코디로 바꿨어요.</div>`:""}
     <div class="panel" style="padding:10px">
       <div class="row spread"><h3>입은 옷 · ${sel.length}벌</h3><button class="btn small" type="button" data-act="recAdd">＋ 옷 추가</button></div>
-      ${sel.length?`<div style="display:grid;grid-template-columns:96px 1fr;gap:10px;align-items:start">${plateHtml(sel,"rec",r.styling,{cls:"mini plate1",act:`data-act="recFigBig"`})}<div>${sel.map((x,n)=>`<div class="piece">${irow(x.id,`<span>${esc(ROLE[x.role]||"")}</span>`)}<button class="iconbtn" type="button" data-act="recRm" data-n="${n}" aria-label="빼기">×</button></div>`).join("")}</div></div>`:`<p class="note">옷을 추가하세요.</p>`}
+      ${sel.length?`<div style="display:flex;flex-direction:column;gap:6px"><div style="width:96px">${plateHtml(sel,"rec",r.styling,{cls:"mini plate1",act:`data-act="recFigBig"`})}</div><div>${sel.map((x,n)=>`<div class="piece">${irow(x.id,`<span>${esc(ROLE[x.role]||"")}</span>`)}<button class="iconbtn" type="button" data-act="recRm" data-n="${n}" aria-label="빼기">×</button></div>`).join("")}</div></div>`:`<p class="note">옷을 추가하세요.</p>`}
     </div>
     ${layerWarn(sel).map(t=>`<div class="msg warn">${esc(t)}</div>`).join("")}
     <div class="dim"><span>만족도 (1~10, 비워도 돼요)</span>${scoreBtns("rating",r.rating)}</div>
     <div class="dim"><span>착용 사진 (최대 4장)</span><div class="photos">${r.photos.map((p,n)=>`<span class="ph"><img src="${esc(safeUrl(p.url))}" alt=""><button class="x" type="button" data-act="recPhRm" data-n="${n}" aria-label="사진 빼기">×</button></span>`).join("")}</div>
-      ${ASSETS?(r.photos.length<4?`<input type="file" id="rPhoto" accept="image/*" multiple>`:""):`<p class="note">이 화면에서는 사진을 올릴 수 없어요.</p>`}</div>
+      ${ASSETS?(r.photos.length<4?`<label class="btn filebtn">＋ 사진 추가<input type="file" id="rPhoto" accept="image/*" multiple></label>`:""):`<p class="note">이 화면에서는 사진을 올릴 수 없어요.</p>`}</div>
     <label class="f">메모 (덥거나 추웠는지, 다시 입을지 등)<textarea id="rNote" rows="3" placeholder="예: 버스에서 더웠음. 다시 입기: 예">${esc(r.note||"")}</textarea></label>
     <div id="recMsg"></div>
     <div class="btngrid">${LOG.some(x=>x.date===r.date)?`<button class="btn" type="button" data-act="recDel">이 기록 지우기</button>`:`<button class="btn" type="button" data-act="closeSheet">취소</button>`}<button class="btn primary" type="button" data-act="recSave">저장</button></div>
@@ -626,7 +633,7 @@ function renderItemForm(isEdit){
     <label class="f">핏 체감 메모<input id="iFb" value="${esc(x.fit_feedback||"")}" placeholder="예: 어깨가 조금 낌"></label>
     <label class="f">비고<input id="iNote" value="${esc(x.note)}"></label>
     <div class="dim"><span>사진</span><div class="photos">${x.uploads.map((u,n)=>`<span class="ph"><img src="${esc(safeUrl(u.url))}" alt=""><button class="x" type="button" data-act="itemPhRm" data-n="${n}" aria-label="사진 빼기">×</button></span>`).join("")}</div>
-      ${ASSETS?`<input type="file" id="iPhoto" accept="image/*">`:`<p class="note">이 화면에서는 사진을 올릴 수 없어요.</p>`}</div>
+      ${ASSETS?`<label class="btn filebtn">＋ 사진 추가<input type="file" id="iPhoto" accept="image/*"></label>`:`<p class="note">이 화면에서는 사진을 올릴 수 없어요.</p>`}</div>
     <div id="itemMsg"></div>
     <div class="btngrid"><button class="btn" type="button" data-act="closeSheet">취소</button><button class="btn primary" type="button" data-act="itemSave" data-edit="${isEdit?1:0}">저장</button></div>
     <p class="note">${isEdit?"처분한 옷은 지우지 말고 상태를 '처분'으로 바꿔요.":"새 옷은 다음 번호로 등록돼요."} 백업 탭의 "기록 복사"로 Claude에게 보내면 시트에도 옮겨요.</p>`);
@@ -662,7 +669,7 @@ function renderStats(){
   const scores=LOG.map(r=>Number(r.rating)).filter(v=>v>0);const avg=scores.length?(scores.reduce((a,b)=>a+b,0)/scores.length).toFixed(1):"–";
   const unworn=owned.filter(i=>!wc.get(i.id));
   const nm=id=>`<span class="tag">${esc(id)}</span> ${esc(byId.get(id)?.name||"")}`;
-  const top=[...wc.entries()].sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const WEAR=["아우터","상의","하의","신발"],srt=[...wc.entries()].sort((a,b)=>b[1]-a[1]);const top=srt.filter(([id])=>WEAR.includes(byId.get(id)?.cat)).slice(0,8),topAcc=srt.filter(([id])=>byId.get(id)&&!WEAR.includes(byId.get(id).cat)).slice(0,6);
   const outer=new Map();for(const r of LOG)for(const i of r.items||[])if(byId.get(i.id)?.cat==="아우터")outer.set(i.id,(outer.get(i.id)||0)+1);
   const outerRows=[...outer.entries()].sort((a,b)=>b[1]-a[1]);
   const catRows=CATS.map(c=>{const o=owned.filter(i=>i.cat===c);return [c,o.length,o.filter(i=>!wc.get(i.id)).length]}).filter(r=>r[1]);
@@ -672,14 +679,15 @@ function renderStats(){
   const rain=LOG.filter(r=>/비|눈/.test(r.weather?.condition||""));
   const panel=(t,body)=>`<div class="panel"><h2>${t}</h2>${body}</div>`;
   $("sec-stats").innerHTML=`
-    <div class="kpis"><div class="kpi"><div class="v">${days}</div><div class="k">기록한 날</div></div><div class="kpi"><div class="v">${avg}</div><div class="k">평균 만족도 (${scores.length}건)</div></div><div class="kpi"><div class="v">${unworn.length}</div><div class="k">안 입은 옷</div></div></div>
+    <div class="kpis"><div class="kpi"><div class="v">${days}</div><div class="k">기록한 날</div></div><div class="kpi"><div class="v">${avg}</div><div class="k">평균 만족도</div></div><div class="kpi"><div class="v">${unworn.length}</div><div class="k">안 입은 옷</div></div></div>
     <p class="note">입을 수 있는 옷 ${owned.length} · 배송 전 ${ITEMS.filter(i=>i.status==="주문(배송 전)").length} · 처분 ${ITEMS.filter(i=>i.status==="처분").length}${days<10?` · 기록이 ${days}일뿐이라 경향은 아직 일러요.`:""}</p>
     ${panel("많이 입은 옷",top.length?bars(top.map(([id,v])=>[nm(id),v]),top[0][1]):`<div class="empty">기록이 없어요.</div>`)}
+    ${topAcc.length?panel("많이 쓴 소품",bars(topAcc.map(([id,v])=>[nm(id),v]),topAcc[0][1])):""}
     ${panel("아우터별 착용 일수",outerRows.length?bars(outerRows.map(([id,v])=>[nm(id),v]),outerRows[0][1]):`<div class="empty">기록이 없어요.</div>`)}
     ${panel("만족도 기록",LOG.filter(r=>Number(r.rating)>0).length?bars(LOG.filter(r=>Number(r.rating)>0).slice(0,10).map(r=>[esc(r.date.slice(5))+` <span class="note">${esc(r.weather?.min??"?")}~${esc(r.weather?.max??"?")}℃</span>`,Number(r.rating),r.rating+"점"]),10):`<div class="empty">아직 점수가 없어요.</div>`)}
     ${panel("보유 옷 주색 분포",bars(colorRows.map(([k,v])=>[`<span class="sw" style="background:${color(k)}"></span>${esc(clabel(k))}${wornColor[k]?` <span class="note">· 입은 ${wornColor[k]}</span>`:""}`,v]),colorRows[0]?.[1]||1))}
     ${panel("분류별 안 입은 옷",`<p class="note">안 입은 수 / 보유 수</p>`+catRows.map(([c,n,u])=>`<div class="brow"><span class="bn">${esc(c)}</span><span class="bar"><i style="width:${Math.round(u/n*100)}%"></i></span><span class="bv">${u}/${n}</span></div>`).join(""))}
-    ${panel("비·눈 오는 날 착장",rain.length?rain.map(r=>`<div class="note">${esc(r.date.slice(5))} · ${(r.items||[]).map(i=>esc(i.id)).join(" ")}</div>`).join(""):`<div class="empty">기록이 없어요.</div>`)}`;
+    ${panel("비·눈 오는 날 착장",rain.length?rain.map(r=>`<div class="rain"><h3>${esc(r.date.slice(5))} · ${esc(r.weather?.condition||"")} ${esc(r.weather?.min??"?")}~${esc(r.weather?.max??"?")}℃</h3>${(r.items||[]).map(i=>`<div class="brow" style="grid-template-columns:1fr">${`<span class="bn">${nm(i.id)}</span>`}</div>`).join("")}</div>`).join(""):`<div class="empty">기록이 없어요.</div>`)}`;
 }
 
 // ================= 백업 · 반영 =================
@@ -815,6 +823,17 @@ document.addEventListener("change",e=>{const t=e.target;if(t.dataset&&t.dataset.
 $("importFile").onchange=e=>{const f=e.target.files[0];if(f)importBackup(f);e.target.value=""};
 for(const id of ["sheet","picker"])$(id).addEventListener("click",e=>{if(e.target.id===id)$(id).hidden=true});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){$("lb").hidden=true;$("picker").hidden=true;$("sheet").hidden=true}});
+// 코디 링크(#fit-...): 읽은 뒤 주소에서 지워서, 새로고침해도 고친 코디가 덮어써지지 않게. 앱이 열려 있을 때 온 링크도 받음.
+function loadFitHash(){const h=location.hash;if(!h.startsWith("#fit-"))return false;
+  try{history.replaceState(history.state,"",location.pathname+location.search)}catch(e){}
+  const r=parsePlans(decodeURIComponent(h));if(!r.plans.length)return false;PLANS=r.plans;activePlan=0;savePlans();return true}
+addEventListener("hashchange",()=>{if(loadFitHash()){closeSheet();$("picker").hidden=true;$("lb").hidden=true;setTab("look");toast("링크의 코디를 불러왔어요")}});
+// 휴대폰 뒤로가기: 열린 시트·사진부터 닫기
+const OVS=["lb","picker","sheet"];let ovDepth=0,ovSkip=0;
+new MutationObserver(()=>{const n=OVS.filter(i=>!$(i).hidden).length;
+  while(ovDepth<n){ovDepth++;history.pushState({ov:ovDepth},"")}
+  while(ovDepth>n){ovDepth--;ovSkip++;history.back()}}).observe(document.body,{subtree:true,attributes:true,attributeFilter:["hidden"]});
+addEventListener("popstate",()=>{if(ovSkip){ovSkip--;return}const o=OVS.find(i=>!$(i).hidden);if(!o)return;ovDepth--;if(o==="sheet")closeSheet();else $(o).hidden=true});
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
 
 // ================= boot =================
@@ -822,7 +841,7 @@ document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>setTab(b.data
   BASE_ITEMS=SNAPSHOT.map(rowToItem);BASE_LOG=SNAPSHOT_LOG.map(sheetLogToRec);REVIEWS=Object.fromEntries(SNAPSHOT_REVIEWS.map(r=>[r.date,r]));
   Store.mem.changes=lsGet("changes",{});Store.mem.favorites=lsGet("favorites",{});
   rebuild();
-  const h=location.hash;if(h.startsWith("#fit-")){const r=parsePlans(h);if(r.plans.length){PLANS=r.plans;activePlan=0;savePlans();tab="look"}}
+  if(loadFitHash())tab="look";
   setTab(["look","journal","closet","stats","sync"].includes(tab)?tab:"look");
   await Store.init();
   try{await IDB.open();for(const [k,b] of await IDB.all())LOCALPH.set(k,URL.createObjectURL(b));ASSETS=LocalAssets}catch(e){}
