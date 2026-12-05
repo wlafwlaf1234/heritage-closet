@@ -62,6 +62,7 @@ textarea:focus,input:focus,select:focus,button:focus-visible{outline:2px solid v
 .btngrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
+.chips:not(.wrapc){padding-right:24px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
 .chips.wrapc{flex-wrap:wrap;overflow:visible}
 .chip{flex:none;font:inherit;font-size:13px;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;padding:5px 11px;cursor:pointer;white-space:nowrap}
 .chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
@@ -536,8 +537,7 @@ function renderRecord(){
     <div class="grid2"><label class="f">최저(℃)<input type="number" inputmode="decimal" step="0.5" id="rMin" value="${w.min??""}"></label><label class="f">최고(℃)<input type="number" inputmode="decimal" step="0.5" id="rMax" value="${w.max??""}"></label></div>
     ${r._swapped?`<div class="msg warn">오늘 기록이 이미 있어서 날씨·메모는 그대로 두고 옷만 이 코디로 바꿨어요.</div>`:""}
     <div class="panel" style="padding:10px">
-      <div class="row spread"><h3>입은 옷 · ${sel.length}벌</h3><button class="btn small" type="button" data-act="recAdd">＋ 옷 추가</button></div>
-      ${sel.length?`<div style="display:flex;flex-direction:column;gap:6px"><div style="width:96px">${plateHtml(sel,"rec",r.styling,{cls:"mini plate1",act:`data-act="recFigBig"`})}</div><div>${sel.map((x,n)=>`<div class="piece">${irow(x.id,`<span>${esc(ROLE[x.role]||"")}</span>`)}<button class="iconbtn" type="button" data-act="recRm" data-n="${n}" aria-label="빼기">×</button></div>`).join("")}</div></div>`:`<p class="note">옷을 추가하세요.</p>`}
+      ${sel.length?`<div style="display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center"><div>${plateHtml(sel,"rec",r.styling,{cls:"mini plate1",act:`data-act="recFigBig"`})}</div><div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start"><h3>입은 옷 · ${sel.length}벌</h3><p class="note">그림을 누르면 크게 볼 수 있어요.</p><button class="btn small" type="button" data-act="recAdd">＋ 옷 추가</button></div></div><div>${sel.map((x,n)=>`<div class="piece">${irow(x.id,`<span>${esc(ROLE[x.role]||"")}</span>`)}<button class="iconbtn" type="button" data-act="recRm" data-n="${n}" aria-label="빼기">×</button></div>`).join("")}</div></div>`:`<div class="row spread"><h3>입은 옷 · 0벌</h3><button class="btn small" type="button" data-act="recAdd">＋ 옷 추가</button></div><p class="note">옷을 추가하세요.</p>`}
     </div>
     ${layerWarn(sel).map(t=>`<div class="msg warn">${esc(t)}</div>`).join("")}
     <div class="dim"><span>만족도 (1~10, 비워도 돼요)</span>${scoreBtns("rating",r.rating)}</div>
